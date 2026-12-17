@@ -820,7 +820,7 @@ def _warehouse_condition(pr, warehouse: str | None):
 
 
 def _get_promotional_scheme_offers(
-	company: str, date: str, price_list: str | None = None, warehouse: str | None = None
+	company: str, date: str, warehouse: str | None = None, price_list: str | None = None
 ) -> list[Offer]:
 	"""Fetch offers from promotional schemes"""
 
@@ -886,7 +886,7 @@ def _get_promotional_scheme_offers(
 
 
 def _get_standalone_pricing_rule_offers(
-	company: str, date: str, price_list: str | None = None, warehouse: str | None = None
+	company: str, date: str, warehouse: str | None = None, price_list: str | None = None
 ) -> list[Offer]:
 	"""Fetch offers from standalone pricing rules"""
 
