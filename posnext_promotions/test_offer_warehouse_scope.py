@@ -95,6 +95,10 @@ class TestOfferWarehouseScope(FrappeTestCase):
 		# rules made by one test must not conflict with the next one's; undo them without committing
 		frappe.db.savepoint("wh_scope_test")
 		self.addCleanup(frappe.db.rollback, save_point="wh_scope_test")
+		# Isolate warehouse-scope tests from Friends & Family settings left enabled by earlier test modules.
+		if frappe.db.exists("DocType", "Friends and Family Settings"):
+			frappe.db.set_single_value("Friends and Family Settings", "enabled", 0)
+			frappe.clear_document_cache("Friends and Family Settings", "Friends and Family Settings")
 
 	# -- helpers ---------------------------------------------------------
 
