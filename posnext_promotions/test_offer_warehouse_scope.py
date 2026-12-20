@@ -29,6 +29,7 @@ from posnext_promotions.test_promotions import (
 	ITEM_C,
 	_cart_payload,
 	_ctx,
+	_ensure_test_brand,
 	_line,
 	_make_rule,
 )
@@ -76,6 +77,8 @@ class TestOfferWarehouseScope(FrappeTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.ctx = ctx = _ctx()
+		# _ctx() creates ITEM_C without a brand; the Brand rule below needs one, whatever module ran before
+		_ensure_test_brand()
 		# group
 		#  ├── A   (profiles: P_A and P_A2, two profiles on one warehouse)
 		#  └── B   (profile:  P_B)
