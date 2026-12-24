@@ -32,6 +32,7 @@ from posnext_promotions.api.gwp import (
 	normalize_gwp_paid_qty_basis,
 )
 from posnext_promotions.api.gift_pool import PROMOTION_TYPE_GIFT_POOL
+from posnext_promotions.api.security import ensure_desk_user, ensure_pos_user
 
 # ============================================================================
 # Constants
@@ -630,6 +631,7 @@ def get_offers(pos_profile: str) -> list[dict]:
 	Returns:
 		List of offer dictionaries
 	"""
+	ensure_pos_user(pos_profile)
 	try:
 		profile = frappe.get_doc("POS Profile", pos_profile)
 
@@ -675,8 +677,10 @@ def get_customer_one_time_redemptions(customer: str | None = None) -> list[str]:
 	the cart caches this list when a customer is selected (while online) so the
 	offline offer engine can mirror the server-side gate in ``apply_offers``.
 	"""
+	ensure_desk_user()
 	if not customer or not frappe.db.table_exists("One Time Customer Offer Usage"):
 		return []
+	frappe.has_permission("Customer", "read", customer, throw=True)
 
 	return frappe.get_all(
 		"One Time Customer Offer Usage",
@@ -1004,6 +1008,7 @@ def item_has_active_promotion(
 	does not count, the same as in ``get_offers`` and when the offer is applied. Without it every
 	warehouse's rules count (the behaviour before this argument existed).
 	"""
+	ensure_desk_user()
 	if not item_code:
 		return {"has_promotion": False}
 
@@ -1053,8 +1058,10 @@ def item_has_active_promotion(
 @frappe.whitelist()
 def get_active_coupons(customer: str | None = None, company: str | None = None) -> list[dict]:
 	"""Get active gift card coupons for a customer"""
+	ensure_desk_user()
 	if not customer or not company:
 		return []
+	frappe.has_permission("Customer", "read", customer, throw=True)
 
 	if not frappe.db.table_exists("POS Coupon"):
 		return []
@@ -1099,6 +1106,11 @@ def validate_coupon(
 	``target_doctype`` (optional, default Sales Invoice): the document the coupon is for.
 	On a Sales Order / Quotation F&F never applies, so it is not compared at all.
 	"""
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
+	if customer:
+		frappe.has_permission("Customer", "read", customer, throw=True)
 	return _validate_coupon(
 		coupon_code,
 		customer,
@@ -1251,6 +1263,7 @@ def calculate_coupon_discount(
 	tells which taxes are exclusive for a "Grand Total" coupon. ``target_doctype``
 	(default ``invoice_data.doctype``): on a Sales Order / Quotation F&F is no rival.
 	"""
+	ensure_desk_user()
 	import json
 
 	from posnext_promotions.promotions import best_discount as bd
@@ -1264,6 +1277,10 @@ def calculate_coupon_discount(
 	customer = customer or invoice.get("customer")
 	pos_profile = invoice.get("pos_profile")
 	invoice.doctype = target_doctype or invoice.get("doctype")
+	if pos_profile:
+		ensure_pos_user(pos_profile)
+	if customer:
+		frappe.has_permission("Customer", "read", customer, throw=True)
 
 	validation = _validate_coupon(
 		coupon_code, customer, company, pos_profile=pos_profile, target_doctype=invoice.doctype
@@ -1318,5 +1335,6 @@ def calculate_coupon_discount(
 
 @frappe.whitelist()
 def apply_offers(invoice_data, selected_offers=None):
+	ensure_desk_user()
 	from posnext_promotions.api.apply_offers import apply_offers as _apply_offers
 	return _apply_offers(invoice_data, selected_offers=selected_offers)

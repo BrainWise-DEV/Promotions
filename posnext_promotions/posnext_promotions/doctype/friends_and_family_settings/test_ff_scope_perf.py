@@ -346,7 +346,8 @@ class TestFFScopePerf(PaidInvoiceFixture, FrappeTestCase):
 	def test_ff_program_payload_requires_seller(self):
 		self._user(NOBODY)
 		self._user(ACCOUNTANT, ["Accounts User"])
-		self._user(POS_USER)
+		# A desk role without Sales Invoice access: the endpoint refuses portal users.
+		self._user(POS_USER, ["Stock User"])
 		frappe.get_doc(
 			{
 				"doctype": "POS Profile User",

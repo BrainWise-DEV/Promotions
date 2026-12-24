@@ -21,6 +21,7 @@ from posnext_promotions.promotions.friends_and_family_eligibility import (
 	get_customer_eligibility,
 	get_eligibility_rules_payload,
 )
+from posnext_promotions.api.security import ensure_desk_user, ensure_pos_user
 
 
 def _parse_items(items):
@@ -72,6 +73,9 @@ def get_friends_and_family_program(posting_date: str | None = None, pos_profile:
 	Only for users who sell: a POS Profile user, or anyone who may create a
 	Sales Invoice (DocPerm decides which roles).
 	"""
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	_require_seller(pos_profile)
 	program = get_active_program(posting_date) if profile_allows_ff(pos_profile) else None
 	if program is None:
@@ -101,6 +105,9 @@ def check_friends_and_family_eligibility(
 	``friends_and_family_apply.apply_friends_and_family_to_items``, so a client
 	cannot grant F&F by ignoring this answer.
 	"""
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	customer = cstr(customer).strip()
 	if customer and frappe.db.exists("Customer", customer):
 		frappe.has_permission("Customer", "read", doc=customer, throw=True)
@@ -158,6 +165,9 @@ def apply_friends_and_family_discount(
 	     ``apply_offers``, which also runs the same engine).
 	  3. Never send a cashier-editable F&F percentage; the server overwrites it.
 	"""
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	customer = cstr(customer).strip() or None
 	if customer and frappe.db.exists("Customer", customer):
 		frappe.has_permission("Customer", "read", doc=customer, throw=True)
