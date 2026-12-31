@@ -815,10 +815,11 @@ def _warehouse_condition(pr, warehouse: str | None):
 	Same rule ERPNext's pricing engine uses when the rule is applied: a rule without a warehouse
 	applies everywhere; a rule with one applies to that warehouse and to every warehouse below it
 	(a rule on a group covers its children), so the rule's warehouse must be the profile's
-	warehouse or one of its parent groups. Transaction-level rules are exempt: ERPNext hides the
-	warehouse field on them and never evaluates it, so a stored value is not a restriction.
+	warehouse or one of its parent groups. ERPNext itself never evaluates the warehouse of a
+	Transaction-level rule, so apply_offers leaves those rules out for other warehouses too.
 	"""
-	unrestricted = (IfNull(pr.warehouse, "") == "") | (pr.apply_on == "Transaction")
+	# KCSC-TXN-WAREHOUSE: Transaction-level schemes are limited to their warehouse branch too
+	unrestricted = IfNull(pr.warehouse, "") == ""
 	allowed = [warehouse, *get_ancestors_of("Warehouse", warehouse)] if warehouse else []
 	return unrestricted | pr.warehouse.isin(allowed) if allowed else unrestricted
 

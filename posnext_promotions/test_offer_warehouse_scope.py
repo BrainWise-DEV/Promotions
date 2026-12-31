@@ -240,17 +240,36 @@ class TestOfferWarehouseScope(FrappeTestCase):
 		self.assertIn(rule, self._shown(self.p_a))
 		self.assertNotIn(rule, self._shown(self.p_b))
 
-	def test_transaction_rules_ignore_a_stale_warehouse(self):
-		# ERPNext hides the warehouse field on Transaction rules and never evaluates it, so a stored
-		# value is not a restriction: the rule is offered, and applied, everywhere.
-		rule = self._rule(
-			"Txn",
-			self.wh_a,
+	def _transaction_rule(self, title: str, warehouse: str | None) -> str:
+		return self._rule(
+			title,
+			warehouse,
 			discount=HEADER_DISCOUNT,
 			apply_on="Transaction",
 			min_amt=1,
 			apply_discount_on="Grand Total",
 		)
+
+	def test_transaction_rules_respect_their_warehouse(self):
+		# ERPNext never evaluates the warehouse of a Transaction rule: the POS does it itself, both
+		# for the offers it lists and for the discount it applies.
+		rule = self._transaction_rule("Txn", self.wh_a)
+		self.assertIn(rule, self._shown(self.p_a))
+		self.assertAlmostEqual(self._header_discount(self.p_a), HEADER_DISCOUNT)
+		for profile in (self.p_b, self.p_c):
+			self.assertNotIn(rule, self._shown(profile), profile)
+			self.assertEqual(self._header_discount(profile), 0, profile)
+
+	def test_transaction_rule_on_a_group_covers_its_children(self):
+		rule = self._transaction_rule("TxnGroup", self.group)
+		for profile in (self.p_a, self.p_b):
+			self.assertIn(rule, self._shown(profile), profile)
+			self.assertAlmostEqual(self._header_discount(profile), HEADER_DISCOUNT, msg=profile)
+		self.assertNotIn(rule, self._shown(self.p_c))
+		self.assertEqual(self._header_discount(self.p_c), 0)
+
+	def test_transaction_rule_without_a_warehouse_applies_everywhere(self):
+		rule = self._transaction_rule("TxnAny", None)
 		for profile in (self.p_a, self.p_b, self.p_c):
 			self.assertIn(rule, self._shown(profile), profile)
 			self.assertAlmostEqual(self._header_discount(profile), HEADER_DISCOUNT, msg=profile)
