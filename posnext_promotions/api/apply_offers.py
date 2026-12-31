@@ -13,6 +13,7 @@ import frappe
 from erpnext.stock.doctype.batch.batch import get_batch_qty
 from frappe import _
 from frappe.utils import cint, cstr, flt, nowdate, nowtime
+from frappe.utils.nestedset import get_ancestors_of
 
 from posnext_promotions.promotions.engine import (
 	CROSS_CART_MODES,
@@ -1138,6 +1139,10 @@ def _compat_doc(invoice, customer) -> frappe._dict:
 	)
 
 
+def _own_and_parent_warehouses(warehouse: str | None) -> list[str]:
+	return [warehouse, *get_ancestors_of("Warehouse", warehouse)] if warehouse else []
+
+
 def _friends_and_family_only_response(items, prepared_items, customer, invoice) -> dict:
 	"""No promotion applies to the cart — Friends & Family still must.
 
@@ -1669,6 +1674,8 @@ def apply_offers(invoice_data, selected_offers=None):
 					"company": profile.company,
 					"selling": 1,
 					"coupon_code_based": 0,
+					# KCSC-TXN-WAREHOUSE: same warehouses as get_offers; ERPNext does not check it
+					"warehouse": ["in", ["", *_own_and_parent_warehouses(profile.get("warehouse"))]],
 				},
 				fields=[
 					"name",
